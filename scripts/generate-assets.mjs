@@ -218,22 +218,46 @@ const STATIC_OG_HTML = `<!doctype html>
     margin-bottom: 28px;
     max-width: 560px;
   }
+  .cta-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 24px;
+    border-radius: 12px;
+    background: #34d399;
+    color: #06281e;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    box-shadow: 0 10px 28px rgba(52, 211, 153, 0.28);
+  }
+  .cta-note {
+    font-size: 15px;
+    font-weight: 600;
+    color: #94a3b8;
+  }
   .pills {
-    display: grid;
-    grid-template-columns: max-content max-content;
+    display: flex;
+    flex-wrap: wrap;
     gap: 10px;
   }
   .pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 9px 14px;
-    border-radius: 10px;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 9px;
     background: rgba(30, 41, 59, 0.65);
     border: 1px solid rgba(148, 163, 184, 0.18);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
-    color: #e2e8f0;
+    color: #cbd5e1;
   }
   .pill strong {
     color: #60a5fa;
@@ -349,11 +373,14 @@ const STATIC_OG_HTML = `<!doctype html>
         <p class="subtitle">
           Wykres zysku, punkty DCA i kursy NBP — 100% lokalnie w&nbsp;przeglądarce.
         </p>
+        <div class="cta-row">
+          <div class="cta-btn">Sprawdź swój portfel →</div>
+          <div class="cta-note">Za darmo • Bez konta</div>
+        </div>
         <div class="pills">
           <div class="pill"><strong>XLSX</strong> Raport XTB</div>
-          <div class="pill"><strong>NBP</strong> Kursy historyczne</div>
+          <div class="pill"><strong>NBP</strong> Kursy FX</div>
           <div class="pill"><strong>DCA</strong> Punkty zakupów</div>
-          <div class="pill"><strong>PNG / Link</strong> Udostępnianie</div>
         </div>
       </div>
 

@@ -486,8 +486,8 @@ export function buildDynamicOgMeta(
 
   const description =
     descParts.length > 0
-      ? `${descParts.join(' • ')} • Zobacz interaktywny wykres portfela XTB w kiermana.pl.`
-      : 'Zobacz interaktywny wykres i analizę portfela XTB w kiermana.pl.';
+      ? `${descParts.join(' • ')} • Zobacz wykres portfela XTB na kiermana.pl.`
+      : 'Zobacz interaktywny wykres i analizę portfela XTB na kiermana.pl.';
 
   const cleanOrigin = origin.replace(/\/+$/, '');
   const imageUrl = `${cleanOrigin}/og.png?d=${encodeURIComponent(canonicalToken)}`;
