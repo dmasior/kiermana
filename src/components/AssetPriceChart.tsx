@@ -19,6 +19,7 @@ interface AssetPriceChartProps {
   customYahooSymbol: string;
   onApplyCustomYahooSymbol: (ticker: string, symbol: string) => void;
   onImportPriceCsv: (ticker: string, file: File) => void;
+  isDemoMode?: boolean;
 }
 
 type RangePreset = '1M' | '3M' | '6M' | 'YTD' | 'ALL';
@@ -47,6 +48,7 @@ export function AssetPriceChart({
   customYahooSymbol,
   onApplyCustomYahooSymbol,
   onImportPriceCsv,
+  isDemoMode = false,
 }: AssetPriceChartProps) {
   const [range, setRange] = useState<RangePreset>('ALL');
   const [editingSymbol, setEditingSymbol] = useState(false);
@@ -438,50 +440,51 @@ export function AssetPriceChart({
             Import CSV cen
           </button>
 
-          {/* Yahoo symbol override */}
-          {editingSymbol ? (
-            <form
-              className="inline-flex items-center gap-1"
-              onSubmit={(e) => {
-                e.preventDefault();
-                onApplyCustomYahooSymbol(asset.ticker, symbolDraft.trim());
-                setEditingSymbol(false);
-              }}
-            >
-              <label htmlFor="yahoo-symbol-input" className="sr-only">
-                Symbol Yahoo Finance dla {asset.ticker}
-              </label>
-              <input
-                id="yahoo-symbol-input"
-                type="text"
-                value={symbolDraft}
-                onChange={(e) => setSymbolDraft(e.target.value)}
-                placeholder="np. CNDX.L"
-                className="w-28 px-2 py-1.5 rounded-md bg-white border border-slate-300 text-xs font-medium text-slate-900 placeholder:text-slate-500 focus:border-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-              />
-              <button
-                type="submit"
-                aria-label="Zastosuj symbol Yahoo"
-                className="p-1.5 rounded-md bg-slate-900 text-white hover:bg-slate-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                title="Zastosuj symbol Yahoo"
+          {/* Yahoo symbol override (hidden in offline demo mode) */}
+          {!isDemoMode &&
+            (editingSymbol ? (
+              <form
+                className="inline-flex items-center gap-1"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  onApplyCustomYahooSymbol(asset.ticker, symbolDraft.trim());
+                  setEditingSymbol(false);
+                }}
               >
-                <Check aria-hidden="true" className="w-3.5 h-3.5" />
+                <label htmlFor="yahoo-symbol-input" className="sr-only">
+                  Symbol Yahoo Finance dla {asset.ticker}
+                </label>
+                <input
+                  id="yahoo-symbol-input"
+                  type="text"
+                  value={symbolDraft}
+                  onChange={(e) => setSymbolDraft(e.target.value)}
+                  placeholder="np. CNDX.L"
+                  className="w-28 px-2 py-1.5 rounded-md bg-white border border-slate-300 text-xs font-medium text-slate-900 placeholder:text-slate-500 focus:border-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                />
+                <button
+                  type="submit"
+                  aria-label="Zastosuj symbol Yahoo"
+                  className="p-1.5 rounded-md bg-slate-900 text-white hover:bg-slate-800 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                  title="Zastosuj symbol Yahoo"
+                >
+                  <Check aria-hidden="true" className="w-3.5 h-3.5" />
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setSymbolDraft(customYahooSymbol || asset.yahooSymbol || '');
+                  setEditingSymbol(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                title="Zmień mapowanie symbolu na Yahoo Finance"
+              >
+                <Edit3 aria-hidden="true" className="w-3.5 h-3.5 text-slate-600" />
+                Symbol Yahoo
               </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setSymbolDraft(customYahooSymbol || asset.yahooSymbol || '');
-                setEditingSymbol(true);
-              }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-              title="Zmień mapowanie symbolu na Yahoo Finance"
-            >
-              <Edit3 aria-hidden="true" className="w-3.5 h-3.5 text-slate-600" />
-              Symbol Yahoo
-            </button>
-          )}
+            ))}
 
           {/* Toggle DCA line */}
           <button

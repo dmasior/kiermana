@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   buildSyntheticXtbReportBuffer,
   SYNTHETIC_ACCOUNT_NUMBER,
@@ -12,6 +12,39 @@ const SAMPLE_XLSX_FILE = {
   mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   buffer: Buffer.from(buildSyntheticXtbReportBuffer()),
 };
+
+async function stubBasicExternalApis(p: Page) {
+  await p.route('https://api.nbp.pl/**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        table: 'A',
+        currency: 'dolar amerykański',
+        code: 'USD',
+        rates: [{ no: '245/A/NBP/2026', effectiveDate: '2026-12-17', mid: 3.92 }],
+      }),
+    });
+  });
+  await p.route('https://api.allorigins.win/**', async (route) => {
+    const yahooPayload = {
+      chart: {
+        result: [
+          {
+            meta: { currency: 'USD', symbol: 'CNDX.L' },
+            timestamp: [Date.parse('2026-12-17T16:00:00Z') / 1000],
+            indicators: { quote: [{ close: [1580.0] }] },
+          },
+        ],
+      },
+    };
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ contents: JSON.stringify(yahooPayload) }),
+    });
+  });
+}
 
 test.describe('kiermana.pl E2E', () => {
   test('imports synthetic XLSX, verifies kiermana.pl branding, a11y roles, charts, FX modes, CSV import, and tabs without errors', async ({
@@ -258,39 +291,7 @@ test.describe('kiermana.pl E2E', () => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
     });
 
-    const stubExternalApis = async (p: typeof page) => {
-      await p.route('https://api.nbp.pl/**', async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            table: 'A',
-            currency: 'dolar amerykański',
-            code: 'USD',
-            rates: [{ no: '245/A/NBP/2026', effectiveDate: '2026-12-17', mid: 3.92 }],
-          }),
-        });
-      });
-      await p.route('https://api.allorigins.win/**', async (route) => {
-        const yahooPayload = {
-          chart: {
-            result: [
-              {
-                meta: { currency: 'USD', symbol: 'CNDX.L' },
-                timestamp: [Date.parse('2026-12-17T16:00:00Z') / 1000],
-                indicators: { quote: [{ close: [1580.0] }] },
-              },
-            ],
-          },
-        };
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ contents: JSON.stringify(yahooPayload) }),
-        });
-      });
-    };
-    await stubExternalApis(page);
+    await stubBasicExternalApis(page);
 
     await page.goto('/');
     await page.locator('input[type="file"]').setInputFiles(SAMPLE_XLSX_FILE);
@@ -341,7 +342,7 @@ test.describe('kiermana.pl E2E', () => {
     sharedPage.on('console', (msg) => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
     });
-    await stubExternalApis(sharedPage);
+    await stubBasicExternalApis(sharedPage);
 
     await sharedPage.goto(anonymizedUrl);
     await expect(sharedPage.getByText('Oglądasz udostępniony raport.')).toBeVisible();
@@ -506,6 +507,128 @@ test.describe('kiermana.pl E2E', () => {
     // Close modal with Escape
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('opens demo mode 100% offline, switches scenarios, supports URL deep-links, modals, back navigation, and XLSX replacement', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    let externalRequests = 0;
+
+    page.on('pageerror', (err) => pageErrors.push(`${err.name}: ${err.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    // Block all external APIs to guarantee demo runs 100% offline with zero network calls
+    await page.route('https://api.nbp.pl/**', (r) => {
+      externalRequests += 1;
+      return r.abort('failed');
+    });
+    await page.route('https://api.allorigins.win/**', (r) => {
+      externalRequests += 1;
+      return r.abort('failed');
+    });
+
+    await page.goto('/');
+    const demoBtn = page.getByRole('button', { name: 'Zobacz demo' });
+    await expect(demoBtn).toBeVisible();
+    await demoBtn.click();
+
+    // Default scenario (etf-usd) loads immediately and updates URL + title
+    await expect(page).toHaveURL(/\?demo=etf-usd$/);
+    await expect(page).toHaveTitle(/Demo: ETF DCA \(USD\)/);
+    await expect(page.getByText('Portfel demo (USD)')).toBeVisible();
+    await expect(page.getByText('Dane demo', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Odśwież dane' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Symbol Yahoo' })).toHaveCount(0);
+    await expect(page.getByText(/Notowania: Demo \(CNDX\.L\)/)).toBeVisible();
+
+    // Multi-asset demo renders 4 ECharts canvases (price + portfolio + lots + allocation pie)
+    const canvases = page.locator('canvas');
+    await expect(canvases).toHaveCount(4);
+
+    // Switch to PLN using embedded NBP demo rates & verify FX attribution strip
+    const plnBtn = page.getByRole('button', { name: 'PLN', exact: true });
+    await plnBtn.click();
+    await expect(plnBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Rozbicie wyniku w PLN')).toBeVisible();
+    await expect(page.getByText(/Kursy NBP \(demo\):/)).toBeVisible();
+
+    // Activating skip-to-content (#main-content) or clicking active scenario does NOT reset PLN state
+    const skipLink = page.locator('a[href="#main-content"]');
+    await skipLink.focus();
+    await skipLink.press('Enter');
+    await expect(page).toHaveURL(/\?demo=etf-usd#main-content$/);
+    await expect(plnBtn).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'ETF DCA (USD)' }).click();
+    await expect(plnBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Switch scenario to Akcje GPW (PLN)
+    await page.getByRole('button', { name: 'Akcje GPW (PLN)' }).click();
+    await expect(page).toHaveURL(/\?demo=stocks-pln$/);
+    await expect(page).toHaveTitle(/Demo: Akcje GPW \(PLN\)/);
+    await expect(page.getByText('Portfel demo (PLN)')).toBeVisible();
+    await page.getByRole('tab', { name: /Zamknięte/ }).click();
+    await expect(page.getByText('DNP.PL').first()).toBeVisible();
+
+    // Switch scenario to Globalny ETF (EUR)
+    await page.getByRole('button', { name: 'Globalny ETF (EUR)' }).click();
+    await expect(page).toHaveURL(/\?demo=global-eur$/);
+    await expect(page.getByText('Portfel demo (EUR)')).toBeVisible();
+    await expect(page.getByText(/Notowania: Demo \(VWCE\.DE\)/)).toBeVisible();
+
+    // Modals (Obrazek & Udostępnij) work in demo mode
+    await page.getByRole('button', { name: 'Obrazek' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Udostępnij' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.locator('#share-link-url')).toHaveValue(/#r1\.[A-Za-z0-9_-]+$/);
+    await page.keyboard.press('Escape');
+
+    // Zero external network requests and zero console errors in demo mode
+    expect(externalRequests).toBe(0);
+    expect(consoleErrors).toEqual([]);
+
+    // Exit demo via "Wróć" button returns to landing page, cleans URL & resets title
+    await page.getByRole('button', { name: 'Wróć' }).click();
+    await expect(page.getByRole('heading', { name: 'Analiza portfela XTB' })).toBeVisible();
+    await expect(page).toHaveTitle(/Analiza portfela XTB/);
+    expect(new URL(page.url()).searchParams.has('demo')).toBe(false);
+
+    // Browser Back/Forward (popstate) restores demo and returns to landing page
+    await page.goBack();
+    await expect(page.getByText('Portfel demo (EUR)')).toBeVisible();
+    await page.goForward();
+    await expect(page.getByRole('heading', { name: 'Analiza portfela XTB' })).toBeVisible();
+
+    // Hash deep-link (#demo=global-eur) normalizes to ?demo=global-eur
+    await page.goto('/#demo=global-eur');
+    await expect(page).toHaveURL(/\?demo=global-eur$/);
+    await expect(page.getByText('Portfel demo (EUR)')).toBeVisible();
+
+    // Direct URL deep-link (?demo=stocks-pln) opens selected scenario immediately
+    await page.goto('/?demo=stocks-pln');
+    await expect(page.getByText('Portfel demo (PLN)')).toBeVisible();
+    expect(externalRequests).toBe(0);
+
+    // Re-stub external APIs before replacing demo with a real XLSX report
+    await page.unroute('https://api.nbp.pl/**');
+    await page.unroute('https://api.allorigins.win/**');
+    await stubBasicExternalApis(page);
+
+    // Uploading a real XLSX cleanly exits demo mode, removes ?demo, and restores default title
+    await page.locator('input[accept=".xlsx,.xls"]').setInputFiles(SAMPLE_XLSX_FILE);
+    await expect(page.getByText(`Konto ${SYNTHETIC_ACCOUNT_NUMBER} (USD)`)).toBeVisible();
+    await expect(page).toHaveTitle(/Analiza portfela XTB/);
+    expect(new URL(page.url()).searchParams.has('demo')).toBe(false);
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);

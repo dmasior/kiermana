@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ExternalLink, Lock, Upload } from 'lucide-react';
+import { ExternalLink, Lock, Play, Upload } from 'lucide-react';
 
 const GITHUB_REPO_URL = 'https://github.com/dmasior/kiermana';
 
@@ -18,12 +18,14 @@ function GitHubIcon({ className }: { className?: string }) {
 
 interface UploadDropzoneProps {
   onFileSelected: (file: File) => void;
+  onOpenDemo: () => void;
   loading: boolean;
   error: string | null;
 }
 
 export function UploadDropzone({
   onFileSelected,
+  onOpenDemo,
   loading,
   error,
 }: UploadDropzoneProps) {
@@ -146,6 +148,26 @@ export function UploadDropzone({
                 {error}
               </div>
             )}
+
+            <div className="rounded-md bg-slate-50 border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-800">
+                  Nie masz pod ręką raportu XTB?
+                </p>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Sprawdź aplikację na 3 przykładowych portfelach (USD, PLN, EUR).
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={onOpenDemo}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-900 transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                <Play aria-hidden="true" className="w-3.5 h-3.5 text-blue-700 fill-blue-700" />
+                Zobacz demo
+              </button>
+            </div>
 
             <div className="flex items-center gap-2 pt-0.5 text-xs text-slate-600">
               <Lock aria-hidden="true" className="w-3.5 h-3.5 text-slate-500 shrink-0" />

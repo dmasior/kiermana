@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import {
   ArrowLeftRight,
   Image as ImageIcon,
@@ -21,11 +20,12 @@ interface CurrencyBarProps {
   onManualFxRateChange: (val: string) => void;
   isFetchingExternal: boolean;
   onRefreshExternal: () => void;
-  onFileSelected: (file: File) => void;
+  onRequestFileUpload: () => void;
   hasLiveMarketData: boolean;
   onOpenBragCard: () => void;
   onOpenShare: () => void;
   shareMeta?: ShareMetadata | null;
+  isDemoMode?: boolean;
 }
 
 export function CurrencyBar({
@@ -39,15 +39,42 @@ export function CurrencyBar({
   onManualFxRateChange,
   isFetchingExternal,
   onRefreshExternal,
-  onFileSelected,
+  onRequestFileUpload,
   hasLiveMarketData,
   onOpenBragCard,
   onOpenShare,
   shareMeta,
+  isDemoMode = false,
 }: CurrencyBarProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const canConvertToPln = report.accountCurrency !== 'PLN';
   const showingPln = displayCurrency === 'PLN' && canConvertToPln;
+
+  let statusBadge: { badgeClass: string; dotClass: string; label: string };
+  if (isDemoMode) {
+    statusBadge = {
+      badgeClass: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+      dotClass: 'bg-emerald-700',
+      label: 'Dane demo',
+    };
+  } else if (hasLiveMarketData) {
+    statusBadge = {
+      badgeClass: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+      dotClass: 'bg-emerald-700',
+      label: 'Notowania dzienne',
+    };
+  } else if (isFetchingExternal) {
+    statusBadge = {
+      badgeClass: 'bg-blue-50 border-blue-200 text-blue-800',
+      dotClass: 'bg-blue-700',
+      label: 'Pobieranie notowań...',
+    };
+  } else {
+    statusBadge = {
+      badgeClass: 'bg-slate-100 border-slate-200 text-slate-700',
+      dotClass: 'bg-slate-500',
+      label: 'Tryb offline (XLSX)',
+    };
+  }
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
@@ -72,36 +99,28 @@ export function CurrencyBar({
                 >
                   |
                 </span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 tabular-nums">
-                  {shareMeta?.anonymized || !report.accountNumber
-                    ? `Konto anonimowe (${report.accountCurrency})`
-                    : `Konto ${report.accountNumber} (${report.accountCurrency})`}
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded border text-xs font-medium tabular-nums ${
+                    isDemoMode
+                      ? 'bg-indigo-50 border-indigo-200 text-indigo-800'
+                      : 'bg-slate-100 border-slate-200 text-slate-700'
+                  }`}
+                >
+                  {isDemoMode
+                    ? `Portfel demo (${report.accountCurrency})`
+                    : shareMeta?.anonymized || !report.accountNumber
+                      ? `Konto anonimowe (${report.accountCurrency})`
+                      : `Konto ${report.accountNumber} (${report.accountCurrency})`}
                 </span>
                 <span
                   aria-live="polite"
-                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium border ${
-                    hasLiveMarketData
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      : isFetchingExternal
-                        ? 'bg-blue-50 border-blue-200 text-blue-800'
-                        : 'bg-slate-100 border-slate-200 text-slate-700'
-                  }`}
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium border ${statusBadge.badgeClass}`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      hasLiveMarketData
-                        ? 'bg-emerald-700'
-                        : isFetchingExternal
-                          ? 'bg-blue-700'
-                          : 'bg-slate-500'
-                    }`}
+                    className={`w-1.5 h-1.5 rounded-full ${statusBadge.dotClass}`}
                   />
-                  {hasLiveMarketData
-                    ? 'Notowania dzienne'
-                    : isFetchingExternal
-                      ? 'Pobieranie notowań...'
-                      : 'Tryb offline (XLSX)'}
+                  {statusBadge.label}
                 </span>
               </div>
               <p className="text-xs text-slate-600 truncate mt-0.5 tabular-nums">
@@ -166,37 +185,27 @@ export function CurrencyBar({
               Udostępnij
             </button>
 
-            <button
-              type="button"
-              onClick={onRefreshExternal}
-              disabled={isFetchingExternal}
-              title="Odśwież notowania rynkowe i kursy NBP"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-            >
-              <RefreshCw
-                aria-hidden="true"
-                className={`w-3.5 h-3.5 text-slate-600 ${
-                  isFetchingExternal ? 'animate-spin text-blue-700' : ''
-                }`}
-              />
-              Odśwież dane
-            </button>
+            {!isDemoMode && (
+              <button
+                type="button"
+                onClick={onRefreshExternal}
+                disabled={isFetchingExternal}
+                title="Odśwież notowania rynkowe i kursy NBP"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  className={`w-3.5 h-3.5 text-slate-600 ${
+                    isFetchingExternal ? 'animate-spin text-blue-700' : ''
+                  }`}
+                />
+                Odśwież dane
+              </button>
+            )}
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.xls"
-              aria-label="Wczytaj nowy plik raportu XTB XLSX"
-              className="sr-only"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) onFileSelected(f);
-                e.target.value = '';
-              }}
-            />
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={onRequestFileUpload}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-900 text-xs font-semibold text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               <Upload aria-hidden="true" className="w-3.5 h-3.5" />
@@ -267,7 +276,7 @@ export function CurrencyBar({
               {fxData ? (
                 fxData.source === 'nbp' ? (
                   <span>
-                    Kurs NBP (Tabela A):{' '}
+                    {isDemoMode ? 'Kursy NBP (demo):' : 'Kurs NBP (Tabela A):'}{' '}
                     <strong className="text-slate-900 font-semibold">
                       1 {report.accountCurrency} = {formatFxRate(fxData.spotRate)} PLN
                     </strong>{' '}
@@ -277,7 +286,8 @@ export function CurrencyBar({
                     {fxMode === 'historical' &&
                       Object.keys(fxData.dailyRates).length > 1 && (
                         <span className="ml-2 text-emerald-700 font-medium">
-                          • {Object.keys(fxData.dailyRates).length} dni z NBP
+                          • {Object.keys(fxData.dailyRates).length} dni{' '}
+                          {isDemoMode ? '(demo)' : 'z NBP'}
                         </span>
                       )}
                   </span>
