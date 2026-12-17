@@ -102,10 +102,24 @@ test.describe('kiermana.pl E2E', () => {
     await page.goto('/');
     await expect(page).toHaveTitle(/kiermana\.pl/i);
     await expect(page.getByText('kiermana.pl').first()).toBeVisible();
-    await expect(page.getByText('Analiza portfela z pliku XLSX')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Analiza portfela XTB' })).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Jak wygenerować raport w XTB?' })
     ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Aplikacja jest Open Source/i })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: /Zobacz na GitHubie/i })
+    ).toHaveAttribute('href', 'https://github.com/dmasior/kiermana');
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      'content',
+      'https://kiermana.pl/og-image.png'
+    );
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      'summary_large_image'
+    );
 
     // 1. Upload the synthetic XTB XLSX report
     await page.locator('input[type="file"]').setInputFiles(SAMPLE_XLSX_FILE);
@@ -296,8 +310,25 @@ test.describe('kiermana.pl E2E', () => {
     ).toBeVisible();
 
     const urlInput = dialog.locator('#share-link-url');
-    await expect(urlInput).toHaveValue(/#r1\.[A-Za-z0-9_-]+$/);
+    await expect(urlInput).toHaveValue(/\?og=1\.[A-Za-z0-9_-]+#r1\.[A-Za-z0-9_-]+$/);
     const anonymizedUrl = await urlInput.inputValue();
+
+    // Verify ?og= payload never leaks account number or monetary amounts
+    const ogToken = new URL(anonymizedUrl).searchParams.get('og') || '';
+    const ogRawJson = Buffer.from(
+      ogToken.slice(2).replace(/-/g, '+').replace(/_/g, '/'),
+      'base64'
+    ).toString('utf8');
+    expect(ogRawJson).not.toContain(SYNTHETIC_ACCOUNT_NUMBER);
+    expect(ogRawJson).not.toContain(SYNTHETIC_FIRST_POSITION_ID);
+
+    // Toggling off dynamic social preview removes ?og= while keeping #r1...
+    const socialOgCheckbox = dialog.getByLabel(/Podgląd wykresu na X, Wykopie i Discordzie/);
+    await socialOgCheckbox.uncheck();
+    await expect(urlInput).not.toHaveValue(/\?og=/);
+    await expect(urlInput).toHaveValue(/#r1\.[A-Za-z0-9_-]+$/);
+    await socialOgCheckbox.check();
+    await expect(urlInput).toHaveValue(/\?og=1\.[A-Za-z0-9_-]+#r1\.[A-Za-z0-9_-]+$/);
 
     // Also generate normalized (hidden amounts) link
     await dialog.getByLabel(/Ukryj dokładne kwoty/).check();
@@ -337,6 +368,13 @@ test.describe('kiermana.pl E2E', () => {
     // 2. Open normalized link in fresh page
     await sharedPage.goto(normalizedUrl);
     await expect(sharedPage.getByText(/Kwoty i wolumeny zostały przeskalowane/)).toBeVisible();
+
+    // Uploading a local XLSX on a shared ?og=...#r1... page strips ?og= and restores default title
+    await sharedPage.locator('input[accept=".xlsx,.xls"]').setInputFiles(SAMPLE_XLSX_FILE);
+    await expect(sharedPage.getByText(`Konto ${SYNTHETIC_ACCOUNT_NUMBER} (USD)`)).toBeVisible();
+    expect(new URL(sharedPage.url()).searchParams.has('og')).toBe(false);
+    expect(new URL(sharedPage.url()).hash).toBe('');
+    await expect(sharedPage).toHaveTitle(/Analiza portfela XTB/);
 
     // 3. Corrupted share link displays error cleanly
     const brokenPage = await context.newPage();

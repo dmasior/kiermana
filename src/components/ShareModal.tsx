@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, Copy, Link2, ShieldCheck, X } from 'lucide-react';
-import type { ParsedXtbReport } from '../types/portfolio';
+import type { ParsedXtbReport, PortfolioAnalytics } from '../types/portfolio';
 import {
   buildShareUrl,
   SHARE_NORMALIZED_TARGET,
@@ -8,11 +8,17 @@ import {
   type ShareMetadata,
   type ShareViewState,
 } from '../lib/shareLink';
+import {
+  buildOgPortfolioSummary,
+  encodeOgSummary,
+} from '../../shared/ogSummary';
 
 interface ShareModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSwitchToBragCard?: () => void;
   report: ParsedXtbReport;
+  analytics: PortfolioAnalytics;
   viewState: ShareViewState;
   currentShareMeta: ShareMetadata | null;
 }
@@ -51,7 +57,9 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
 export function ShareModal({
   isOpen,
   onClose,
+  onSwitchToBragCard,
   report,
+  analytics,
   viewState,
   currentShareMeta,
 }: ShareModalProps) {
@@ -61,10 +69,25 @@ export function ShareModal({
 
   const alreadyNormalized = Boolean(currentShareMeta?.normalized);
   const [hideAmounts, setHideAmounts] = useState(false);
+  const [includeSocialPreview, setIncludeSocialPreview] = useState(true);
   const [shareUrl, setShareUrl] = useState('');
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const ogToken = useMemo(() => {
+    if (!includeSocialPreview) return '';
+    const summary = buildOgPortfolioSummary({
+      displayCurrency: analytics.displayCurrency,
+      totalPnlPct: analytics.totalPnlPct,
+      unrealizedPnlPct: analytics.unrealizedPnlPct,
+      cashBalanceDisplay: analytics.cashBalanceDisplay,
+      tradeCount: report.trades.length,
+      timeline: analytics.portfolioTimeline,
+      assets: Object.values(analytics.assets),
+    });
+    return encodeOgSummary(summary);
+  }, [includeSocialPreview, analytics, report.trades.length]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -99,6 +122,7 @@ export function ShareModal({
         hideAmounts: !alreadyNormalized && hideAmounts,
         alreadyNormalized,
       },
+      ogToken: ogToken || undefined,
     })
       .then(({ url }) => {
         if (cancelled) return;
@@ -120,7 +144,7 @@ export function ShareModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, report, viewState, hideAmounts, alreadyNormalized]);
+  }, [isOpen, report, viewState, hideAmounts, alreadyNormalized, ogToken]);
 
   if (!isOpen) return null;
 
@@ -179,10 +203,12 @@ export function ShareModal({
             </div>
             <div className="min-w-0">
               <h2 id={titleId} className="text-sm font-semibold text-slate-900">
-                Udostępnij raport przez link
+                Udostępnij link
               </h2>
               <p className="text-xs text-slate-600">
-                Całość danych zapisana lokalnie w fragmencie URL (#) — bez serwera.
+                {includeSocialPreview
+                  ? 'Dane zapisane w samym linku — bez bazy danych.'
+                  : 'Wszystkie dane tylko w linku — nic nie trafia na serwer.'}
               </p>
             </div>
           </div>
@@ -210,8 +236,7 @@ export function ShareModal({
                 Anonimizacja danych konta aktywna automatycznie
               </p>
               <p className="mt-0.5 text-emerald-800 leading-relaxed">
-                Link usuwa numer konta, oryginalną nazwę pliku, identyfikatory pozycji XTB oraz
-                komentarze operacji gotówkowych (np. tytuły przelewów).
+                Bez numeru konta, nazwy pliku, ID pozycji i&nbsp;tytułów przelewów.
               </p>
             </div>
           </div>
@@ -233,13 +258,31 @@ export function ShareModal({
             />
             <div>
               <span className="font-semibold text-slate-900 block">
-                Ukryj dokładne kwoty (przeskaluj portfel do {formattedTarget}{' '}
+                Ukryj dokładne kwoty (skala do {formattedTarget}{' '}
                 {report.accountCurrency})
               </span>
               <span className="text-slate-600 block mt-0.5 leading-relaxed">
                 {alreadyNormalized
                   ? 'Ten raport ma już przeskalowane kwoty.'
-                  : 'Skaluje wielkość wpłat i wolumeny wspólnym mnożnikiem. Ceny rynkowe, procentowe stopy zwrotu i kształt wykresów pozostają rzeczywiste.'}
+                  : 'Kwoty przeskalowane, procenty i wykresy zostają prawdziwe.'}
+              </span>
+            </div>
+          </label>
+
+          {/* Optional dynamic social OG card toggle (percentage-only) */}
+          <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white hover:border-slate-300 p-3 text-xs cursor-pointer transition-colors">
+            <input
+              type="checkbox"
+              checked={includeSocialPreview}
+              onChange={(e) => setIncludeSocialPreview(e.target.checked)}
+              className="mt-0.5 w-4 h-4 rounded border-slate-300 accent-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            />
+            <div>
+              <span className="font-semibold text-slate-900 block">
+                Podgląd wykresu na X, Wykopie i Discordzie (tylko %)
+              </span>
+              <span className="text-slate-600 block mt-0.5 leading-relaxed">
+                Dołącza skrót % i top spółki (zero kwot) do wygenerowania miniatury w locie — bez zapisywania.
               </span>
             </div>
           </label>
@@ -303,8 +346,8 @@ export function ShareModal({
 
             {!generating && shareUrl && (
               <div className="flex items-center justify-between text-xs text-slate-600 tabular-nums">
-                <span>Długość linku: {formattedLength} znaków</span>
-                <span>Notowania i kursy NBP odbiorca pobierze na żywo</span>
+                <span>Długość: {formattedLength} zn.</span>
+                <span>Ceny i kursy NBP pobierane na żywo</span>
               </div>
             )}
 
@@ -318,8 +361,7 @@ export function ShareModal({
                   className="w-4 h-4 text-amber-700 shrink-0 mt-0.5"
                 />
                 <span>
-                  Link jest dość długi ({formattedLength} znaków). W przeglądarce zadziała bez
-                  problemu, ale niektóre komunikatory (np. Slack, SMS) mogą go uciąć.
+                  Długi link ({formattedLength} zn.) — SMS lub komunikator może go uciąć.
                 </span>
               </div>
             )}
@@ -327,15 +369,26 @@ export function ShareModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 text-xs text-slate-600">
-          <span>Każda osoba z tym linkiem może zobaczyć zawarte w nim dane.</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 rounded-md bg-white hover:bg-slate-100 border border-slate-300 font-medium text-slate-700 transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-          >
-            Zamknij
-          </button>
+        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+          <span>Każdy z tym linkiem zobaczy zawarte w nim dane.</span>
+          <div className="flex items-center gap-2 shrink-0">
+            {onSwitchToBragCard && (
+              <button
+                type="button"
+                onClick={onSwitchToBragCard}
+                className="px-2.5 py-1.5 rounded-md text-blue-700 hover:bg-blue-50 font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                Wolisz obrazek PNG?
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 py-1.5 rounded-md bg-white hover:bg-slate-100 border border-slate-300 font-medium text-slate-700 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            >
+              Zamknij
+            </button>
+          </div>
         </div>
       </div>
     </div>

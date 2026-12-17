@@ -3,10 +3,151 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>kiermana.pl — Analiza portfela maklerskiego</title>
+    <title>Analiza portfela XTB — wykresy, DCA i NBP | kiermana.pl</title>
+    <meta
+      name="description"
+      content="Wgraj raport XTB (.xlsx) i zobacz wykres portfela, punkty zakupów DCA oraz wpływ kursu NBP. 100% lokalnie w przeglądarce, za darmo i open source."
+    />
+    <meta
+      name="keywords"
+      content="XTB, analiza portfela XTB, raport XTB xlsx, wykres portfela XTB, DCA, kursy NBP, xStation, open source, kiermana"
+    />
+    <meta name="author" content="Damian Mąsior" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="canonical" href="https://kiermana.pl/" />
+
+    <!-- Icons & Web App Manifest -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="32x32 16x16" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="kiermana.pl" />
+    <meta property="og:locale" content="pl_PL" />
+    <meta property="og:url" content="https://kiermana.pl/" />
+    <meta
+      property="og:title"
+      content="kiermana.pl — Wykresy i analiza portfela XTB"
+    />
+    <meta
+      property="og:description"
+      content="Wgraj plik .xlsx z XTB i sprawdź wykres portfela, punkty DCA i wpływ kursu NBP. Bez rejestracji, 100% lokalnie w przeglądarce."
+    />
+    <meta property="og:image" content="https://kiermana.pl/og-image.png" />
+    <meta property="og:image:secure_url" content="https://kiermana.pl/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="kiermana.pl — Analiza portfela XTB z pliku XLSX, lokalnie w przeglądarce"
+    />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="kiermana.pl — Wykresy i analiza portfela XTB"
+    />
+    <meta
+      name="twitter:description"
+      content="Wgraj plik .xlsx z XTB i sprawdź wykres portfela, punkty DCA i wpływ kursu NBP. Bez rejestracji, 100% lokalnie w przeglądarce."
+    />
+    <meta name="twitter:image" content="https://kiermana.pl/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="kiermana.pl — Analiza portfela XTB z pliku XLSX"
+    />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": ["WebApplication", "SoftwareSourceCode"],
+            "name": "kiermana.pl",
+            "url": "https://kiermana.pl/",
+            "description": "Darmowa aplikacja open source do analizy portfela XTB z pliku .xlsx lokalnie w przeglądarce. Wykres zysku, punkty DCA i historyczne kursy NBP.",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "pl",
+            "isAccessibleForFree": true,
+            "license": "https://opensource.org/licenses/MIT",
+            "codeRepository": "https://github.com/dmasior/kiermana",
+            "image": "https://kiermana.pl/og-image.png",
+            "author": {
+              "@type": "Person",
+              "name": "Damian Mąsior"
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "PLN"
+            },
+            "featureList": [
+              "Lokalne przetwarzanie raportu XTB (.xlsx) w przeglądarce",
+              "Wykres wartości portfela vs wpłaty netto i stopa zwrotu (%)",
+              "Punkty zakupów i średnia cena zakupu (DCA)",
+              "Historyczne i bieżące kursy NBP oraz wpływ kursu FX",
+              "Udostępnianie zanonimizowanym linkiem i grafiką PNG"
+            ]
+          },
+          {
+            "@type": "HowTo",
+            "name": "Jak wygenerować raport w XTB?",
+            "inLanguage": "pl",
+            "step": [
+              {
+                "@type": "HowToStep",
+                "position": 1,
+                "text": "Zaloguj się do xStation (web) i wybierz konto (PLN, USD, EUR)."
+              },
+              {
+                "@type": "HowToStep",
+                "position": 2,
+                "text": "Wejdź w Historia -> Eksportuj / Nowy raport."
+              },
+              {
+                "@type": "HowToStep",
+                "position": 3,
+                "text": "Wybierz pełny zakres dat i format Excel (.xlsx)."
+              },
+              {
+                "@type": "HowToStep",
+                "position": 4,
+                "text": "Wrzuć pobrany plik .xlsx na kiermana.pl."
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-slate-900">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Semantic fallback for crawlers and non-JS clients; replaced on React mount -->
+      <main style="max-width: 640px; margin: 48px auto; padding: 0 20px; font-family: system-ui, -apple-system, sans-serif; color: #0f172a;">
+        <h1>Analiza portfela XTB — kiermana.pl</h1>
+        <p>
+          Wrzuć raport .xlsx z xStation — wykres zysku, punkty DCA i kursy NBP.
+          100% lokalnie w przeglądarce.
+        </p>
+        <h2>Jak wygenerować raport w XTB?</h2>
+        <ol>
+          <li>Zaloguj się do xStation (web) i wybierz konto.</li>
+          <li>Wejdź w Historia → Eksportuj / Nowy raport.</li>
+          <li>Wybierz pełny zakres dat i format Excel (.xlsx).</li>
+          <li>Wrzuć plik .xlsx na kiermana.pl.</li>
+        </ol>
+        <p>
+          Open Source (MIT): <a href="https://github.com/dmasior/kiermana">github.com/dmasior/kiermana</a>
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

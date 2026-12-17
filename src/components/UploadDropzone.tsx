@@ -1,5 +1,20 @@
 import { useRef, useState } from 'react';
-import { Lock, Upload } from 'lucide-react';
+import { ExternalLink, Lock, Upload } from 'lucide-react';
+
+const GITHUB_REPO_URL = 'https://github.com/dmasior/kiermana';
+
+function GitHubIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+    >
+      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+    </svg>
+  );
+}
 
 interface UploadDropzoneProps {
   onFileSelected: (file: File) => void;
@@ -35,34 +50,30 @@ export function UploadDropzone({
               kiermana<span className="text-blue-700">.pl</span>
             </span>
           </div>
-          <span className="text-xs text-slate-600">
-            Analiza raportów maklerskich XTB
-          </span>
+          <span className="text-xs text-slate-600">Dla raportów XTB</span>
         </div>
       </header>
 
       <main
         id="main-content"
-        className="flex-1 flex flex-col items-center justify-center px-4 py-12"
+        className="flex-1 flex flex-col items-center justify-center px-4 py-10"
       >
-        <div className="max-w-xl w-full space-y-6">
-          <div className="space-y-2 text-center sm:text-left">
+        <div className="max-w-xl w-full space-y-5">
+          <div className="space-y-1.5 text-center sm:text-left">
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
-              Analiza portfela z pliku XLSX
+              Analiza portfela XTB
             </h1>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Wgraj raport wyeksportowany z XTB, aby przeanalizować zmiany wartości aktywów w
-              czasie, dokładne punkty zakupów, średnią cenę DCA oraz przeliczenie walut po
-              historycznych kursach NBP.
+              Wrzuć raport <code className="font-mono text-xs sm:text-sm bg-slate-200/70 px-1.5 py-0.5 rounded text-slate-800">.xlsx</code> z&nbsp;xStation — wykres zysku, punkty DCA i&nbsp;kursy NBP.
             </p>
           </div>
 
           <section
             aria-labelledby="upload-heading"
-            className="rounded-lg bg-white border border-slate-200 p-6 sm:p-8 space-y-5"
+            className="rounded-lg bg-white border border-slate-200 p-6 sm:p-8 space-y-4"
           >
             <h2 id="upload-heading" className="sr-only">
-              Wczytaj raport maklerski
+              Wczytaj raport XTB
             </h2>
 
             <div
@@ -110,22 +121,19 @@ export function UploadDropzone({
               />
               <div
                 aria-hidden="true"
-                className="mx-auto w-11 h-11 rounded-lg bg-white border border-slate-200 flex items-center justify-center mb-4"
+                className="mx-auto w-11 h-11 rounded-lg bg-white border border-slate-200 flex items-center justify-center mb-3.5"
               >
                 <Upload className="w-5 h-5 text-slate-700" />
               </div>
               <p className="text-sm sm:text-base font-semibold text-slate-900">
-                {loading
-                  ? 'Przetwarzanie raportu...'
-                  : 'Przeciągnij plik .xlsx tutaj lub kliknij, aby wybrać'}
+                {loading ? 'Przetwarzanie raportu...' : 'Upuść plik .xlsx z XTB'}
               </p>
-              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                Obsługuje pełny format raportów XTB (Open Positions, Cash Operations, Closed
-                Positions)
+              <p className="text-xs text-slate-600 mt-1">
+                Konta PLN, USD, EUR
               </p>
-              <div className="mt-5">
+              <div className="mt-4">
                 <span className="inline-flex items-center px-4 py-2 rounded-md bg-slate-900 text-white text-xs font-semibold">
-                  Wybierz plik z dysku
+                  Wybierz plik
                 </span>
               </div>
             </div>
@@ -139,12 +147,9 @@ export function UploadDropzone({
               </div>
             )}
 
-            <div className="flex items-start gap-2.5 pt-1 text-xs text-slate-600 leading-relaxed">
-              <Lock aria-hidden="true" className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-              <span>
-                Dane z pliku XLSX są przetwarzane wyłącznie lokalnie w Twojej przeglądarce — nic
-                nie jest wysyłane na serwer.
-              </span>
+            <div className="flex items-center gap-2 pt-0.5 text-xs text-slate-600">
+              <Lock aria-hidden="true" className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <span>100% lokalnie w&nbsp;przeglądarce — plik nigdzie nie trafia.</span>
             </div>
           </section>
 
@@ -167,7 +172,7 @@ export function UploadDropzone({
                   1
                 </span>
                 <span>
-                  Zaloguj się do platformy webowej <strong className="font-medium text-slate-800">xStation</strong> i wybierz konto (np. USD, EUR, PLN).
+                  Zaloguj się do <strong className="font-medium text-slate-800">xStation</strong> (web) i&nbsp;wybierz konto.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
@@ -178,7 +183,7 @@ export function UploadDropzone({
                   2
                 </span>
                 <span>
-                  Przejdź do zakładki <strong className="font-medium text-slate-800">Historia</strong> i kliknij <strong className="font-medium text-slate-800">Eksportuj</strong> / <strong className="font-medium text-slate-800">Nowy raport</strong>.
+                  Wejdź w&nbsp;<strong className="font-medium text-slate-800">Historia</strong> → <strong className="font-medium text-slate-800">Eksportuj / Nowy raport</strong>.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
@@ -189,7 +194,7 @@ export function UploadDropzone({
                   3
                 </span>
                 <span>
-                  Ustaw pełny zakres dat (od pierwszej wpłaty do dziś), wybierz format <strong className="font-medium text-slate-800">Excel (.xlsx)</strong> i pobierz plik.
+                  Wybierz pełny zakres dat i&nbsp;format <strong className="font-medium text-slate-800">Excel (.xlsx)</strong>.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
@@ -199,11 +204,34 @@ export function UploadDropzone({
                 >
                   4
                 </span>
-                <span>
-                  Przeciągnij pobrany plik <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded text-slate-800">.xlsx</code> w pole powyżej lub wybierz go z dysku.
-                </span>
+                <span>Wrzuć pobrany plik powyżej.</span>
               </li>
             </ol>
+          </section>
+
+          <section
+            aria-labelledby="open-source-heading"
+            className="rounded-lg bg-white border border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2">
+              <GitHubIcon className="w-4 h-4 text-slate-800 shrink-0" />
+              <h2
+                id="open-source-heading"
+                className="text-sm font-semibold text-slate-900"
+              >
+                Aplikacja jest Open Source (MIT)
+              </h2>
+            </div>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            >
+              <GitHubIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>Zobacz na GitHubie</span>
+              <ExternalLink aria-hidden="true" className="w-3 h-3 opacity-80 shrink-0" />
+            </a>
           </section>
         </div>
       </main>
@@ -211,7 +239,7 @@ export function UploadDropzone({
       <footer className="border-t border-slate-200 bg-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span className="font-medium text-slate-700">kiermana.pl</span>
-          <span>Przetwarzanie lokalne w przeglądarce • Dane wyłącznie informacyjne</span>
+          <span>Dane wyłącznie informacyjne</span>
         </div>
       </footer>
     </div>

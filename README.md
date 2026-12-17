@@ -1,13 +1,20 @@
 # kiermana.pl
 
-Analiza portfela inwestycyjnego na podstawie raportu z XTB (`.xlsx`). Wszystkie dane przetwarzane są wyłącznie lokalnie w przeglądarce.
+Darmowa aplikacja open source do analizy portfela XTB z pliku `.xlsx` — 100% lokalnie w przeglądarce.
 
-## Jak wygenerować raport w XTB i go zaimportować
+## Co potrafi
 
-1. Zaloguj się do platformy webowej **xStation** (XTB) i wybierz właściwe konto (np. USD, EUR, PLN).
-2. Wejdź w zakładkę **Historia** (lub **Historia konta**) i kliknij **Eksportuj** / **Nowy raport**.
-3. Ustaw pełny **zakres dat** (od pierwszej wpłaty do dziś), wybierz format **Excel (`.xlsx`)** i wygeneruj plik.
-4. Pobierz raport `.xlsx` na dysk, a następnie przeciągnij go do okna **kiermana.pl** (lub wybierz przyciskiem **Wybierz plik z dysku**).
+- **Wykres portfela i stopy zwrotu** — wartość w czasie vs wpłaty netto oraz krzywa `%`.
+- **Punkty zakupów i średnia DCA** — wszystkie transakcje naniesione na notowania aktywa.
+- **Kursy NBP i wpływ FX** — przeliczenie na PLN po kursach historycznych lub bieżących NBP.
+- **Udostępnianie** — zanonimizowany link (z dynamiczną kartą OG `%` bez bazy danych) oraz generator gotowych grafik PNG.
+
+## Jak wygenerować raport w XTB?
+
+1. Zaloguj się do **xStation** (web) i wybierz konto (PLN, USD, EUR).
+2. Wejdź w **Historia** → **Eksportuj / Nowy raport**.
+3. Wybierz pełny zakres dat i format **Excel (`.xlsx`)**.
+4. Wrzuć plik na **kiermana.pl**.
 
 ## Uruchomienie lokalne
 

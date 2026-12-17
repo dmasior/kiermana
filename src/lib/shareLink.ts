@@ -10,6 +10,7 @@ import type {
   TradeExecution,
 } from '../types/portfolio';
 import { formatDateKey } from './xtbParser';
+import { OG_QUERY_PARAM } from '../../shared/ogSummary';
 
 export const SHARE_HASH_PREFIX = '#r1.';
 export const SHARE_NORMALIZED_TARGET = 10_000;
@@ -899,19 +900,23 @@ export async function encodeReportToShareHash(params: {
 
 /**
  * Builds a complete shareable URL using the given base URL (defaults to current origin + pathname).
+ * Optionally attaches a percentage-only `?og=<token>` query parameter before `#r1...`
+ * so social media crawlers can render a dynamic preview card without seeing the full report.
  */
 export async function buildShareUrl(params: {
   report: ParsedXtbReport;
   viewState: ShareViewState;
   options: ShareOptions;
   baseUrl?: string;
+  ogToken?: string;
 }): Promise<{ url: string; hash: string; length: number }> {
   const hash = await encodeReportToShareHash(params);
-  const base =
-    params.baseUrl ??
-    `${window.location.origin}${window.location.pathname}`;
-  const cleanBase = base.split('#')[0];
-  const url = `${cleanBase}${hash}`;
+  const base = params.baseUrl ?? `${window.location.origin}/`;
+  const cleanBase = base.split('#')[0].split('?')[0];
+  const query = params.ogToken
+    ? `?${OG_QUERY_PARAM}=${encodeURIComponent(params.ogToken)}`
+    : '';
+  const url = `${cleanBase}${query}${hash}`;
   return { url, hash, length: url.length };
 }
 

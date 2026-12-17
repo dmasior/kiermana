@@ -9,10 +9,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "deploy": "npm run build && cf deploy ./dist",
+    "build": "tsc -b && vite build && node scripts/build-worker.mjs",
+    "build:assets": "node scripts/generate-assets.mjs",
+    "deploy": "npm run build && cf deploy --prebuilt",
     "preview": "vite preview",
-    "test": "vitest run src",
+    "test": "vitest run src worker shared",
     "test:e2e": "playwright test"
   },
   "dependencies": {

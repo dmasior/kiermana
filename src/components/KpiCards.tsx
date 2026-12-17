@@ -51,7 +51,7 @@ export function KpiCards({ analytics, selectedAsset }: KpiCardsProps) {
         {/* Card 2: Invested Capital */}
         <div className="rounded-lg bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
-            <span>Wpłaty netto (kapitał)</span>
+            <span>Wpłaty netto</span>
             <Coins aria-hidden="true" className="w-4 h-4 text-slate-500" />
           </div>
           <div className="mt-2.5">
@@ -67,7 +67,7 @@ export function KpiCards({ analytics, selectedAsset }: KpiCardsProps) {
         {/* Card 3: Total P&L */}
         <div className="rounded-lg bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
-            <span>Zysk / Strata łącznie</span>
+            <span>Zysk / strata</span>
             {pnlPositive ? (
               <TrendingUp aria-hidden="true" className="w-4 h-4 text-emerald-700" />
             ) : (

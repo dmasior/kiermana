@@ -24,6 +24,7 @@ import {
 interface BragCardModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSwitchToShare?: () => void;
   report: ParsedXtbReport;
   analytics: PortfolioAnalytics;
   shareMeta: ShareMetadata | null;
@@ -44,6 +45,7 @@ const THEME_OPTIONS: {
 export function BragCardModal({
   isOpen,
   onClose,
+  onSwitchToShare,
   report,
   analytics,
   shareMeta,
@@ -209,7 +211,7 @@ export function BragCardModal({
                 Obrazek podsumowujący portfel
               </h2>
               <p className="text-xs text-slate-600">
-                Gotowa grafika na Wykop, X, Discorda i inne sociale — generowana lokalnie w przeglądarce.
+                Gotowy PNG na Wykop, X i Discorda — generowany lokalnie.
               </p>
             </div>
           </div>
@@ -242,9 +244,7 @@ export function BragCardModal({
                   aria-hidden="true"
                   className="w-4 h-4 text-emerald-700 shrink-0"
                 />
-                <span>
-                  Bez numeru konta, nazwy pliku i identyfikatorów pozycji XTB.
-                </span>
+                <span>Bez numeru konta, nazwy pliku i ID pozycji.</span>
               </div>
               <span className="tabular-nums font-medium text-slate-500">
                 PNG • {formatSpec.hint} px
@@ -369,7 +369,7 @@ export function BragCardModal({
               </div>
               {hideAmounts && (
                 <p className="text-[11px] text-slate-500">
-                  Przy ukrytych kwotach wykres zawsze pokazuje stopę zwrotu (%).
+                  Przy ukrytych kwotach tylko wykres %.
                 </p>
               )}
             </fieldset>
@@ -388,8 +388,7 @@ export function BragCardModal({
                     Ukryj dokładne kwoty (tylko %)
                   </span>
                   <span className="text-slate-600 block mt-0.5 leading-snug">
-                    Pokaż wyłącznie stopy zwrotu i proporcje — bez wartości w{' '}
-                    {analytics.displayCurrency}.
+                    Bez wartości w {analytics.displayCurrency}.
                   </span>
                 </div>
               </label>
@@ -436,10 +435,20 @@ export function BragCardModal({
 
         {/* Footer */}
         <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <span className="text-xs text-slate-600">
-            Waluta na grafice: <strong className="text-slate-800">{analytics.displayCurrency}</strong>{' '}
-            (zmień w górnym pasku)
-          </span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+            <span>
+              Waluta: <strong className="text-slate-800">{analytics.displayCurrency}</strong>
+            </span>
+            {onSwitchToShare && (
+              <button
+                type="button"
+                onClick={onSwitchToShare}
+                className="text-blue-700 hover:underline font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                Albo udostępnij link
+              </button>
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button

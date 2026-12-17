@@ -21,6 +21,7 @@ import {
   SHARE_NORMALIZED_TARGET,
   type ShareMetadata,
 } from './lib/shareLink';
+import { OG_QUERY_PARAM } from '../shared/ogSummary';
 import { formatPercent } from './lib/formatters';
 import { UploadDropzone } from './components/UploadDropzone';
 import { CurrencyBar } from './components/CurrencyBar';
@@ -32,6 +33,9 @@ import { PortfolioValueChart } from './components/PortfolioValueChart';
 import { LotsAnalysisChart } from './components/LotsAnalysisChart';
 import { TransactionsPanel } from './components/TransactionsPanel';
 import { ErrorBoundary } from './components/ErrorBoundary';
+
+const DEFAULT_DOCUMENT_TITLE =
+  'Analiza portfela XTB — wykresy, DCA i NBP | kiermana.pl';
 
 function defaultRateForCurrency(cur: CurrencyCode): string {
   switch (cur.toUpperCase()) {
@@ -195,6 +199,18 @@ export function App() {
 
     void loadFromCurrentHash();
     const onHashChange = () => {
+      // Remove stale ?og= when switching to another shared hash
+      const params = new URLSearchParams(window.location.search);
+      if (params.has(OG_QUERY_PARAM)) {
+        params.delete(OG_QUERY_PARAM);
+        const search = params.toString();
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`
+        );
+        document.title = DEFAULT_DOCUMENT_TITLE;
+      }
       void loadFromCurrentHash();
     };
     window.addEventListener('hashchange', onHashChange);
@@ -210,13 +226,15 @@ export function App() {
       setLoadingFile(true);
       try {
         const parsed = parseXtbArrayBuffer(buffer, fileName);
-        if (isShareHash(window.location.hash)) {
-          window.history.replaceState(
-            null,
-            '',
-            `${window.location.pathname}${window.location.search}`
-          );
+        const currentParams = new URLSearchParams(window.location.search);
+        const hadOgParam = currentParams.has(OG_QUERY_PARAM);
+        if (isShareHash(window.location.hash) || hadOgParam) {
+          currentParams.delete(OG_QUERY_PARAM);
+          const remainingSearch = currentParams.toString();
+          const cleanUrl = `${window.location.pathname}${remainingSearch ? `?${remainingSearch}` : ''}`;
+          window.history.replaceState(null, '', cleanUrl);
         }
+        document.title = DEFAULT_DOCUMENT_TITLE;
         setReport(parsed);
         setReportSessionId((id) => id + 1);
         setShareMeta(null);
@@ -494,6 +512,10 @@ export function App() {
       <BragCardModal
         isOpen={bragModalOpen}
         onClose={() => setBragModalOpen(false)}
+        onSwitchToShare={() => {
+          setBragModalOpen(false);
+          setShareModalOpen(true);
+        }}
         report={report}
         analytics={analytics}
         shareMeta={shareMeta}
@@ -502,7 +524,12 @@ export function App() {
       <ShareModal
         isOpen={shareModalOpen}
         onClose={() => setShareModalOpen(false)}
+        onSwitchToBragCard={() => {
+          setShareModalOpen(false);
+          setBragModalOpen(true);
+        }}
         report={report}
+        analytics={analytics}
         viewState={shareViewState}
         currentShareMeta={shareMeta}
       />
@@ -512,10 +539,17 @@ export function App() {
           <span className="font-semibold text-slate-800">
             kiermana<span className="text-blue-700">.pl</span>
           </span>
-          <span>
-            Dane z pliku XLSX są przetwarzane wyłącznie lokalnie w Twojej przeglądarce — nic nie
-            jest wysyłane na serwer.
-          </span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>100% lokalnie w przeglądarce • Dane wyłącznie informacyjne</span>
+            <a
+              href="https://github.com/dmasior/kiermana"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-slate-700 hover:text-slate-900 underline underline-offset-2"
+            >
+              GitHub (MIT)
+            </a>
+          </div>
         </div>
       </footer>
     </div>

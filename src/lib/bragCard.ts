@@ -8,6 +8,7 @@ import {
   formatPercent,
   formatSignedMoney,
 } from './formatters';
+import { pluralizePl } from '../../shared/ogSummary';
 
 export type BragCardFormat = 'landscape' | 'square' | 'story';
 export type BragCardTheme = 'dark' | 'light' | 'navy';
@@ -135,7 +136,7 @@ function formatDurationPl(startKey: string, endKey: string): string {
   }
   const years = Math.floor(months / 12);
   const remMonths = months % 12;
-  const yearsWord = years === 1 ? 'rok' : years < 5 ? 'lata' : 'lat';
+  const yearsWord = pluralizePl(years, 'rok', 'lata', 'lat');
   if (remMonths === 0) return `${years} ${yearsWord}`;
   return `${years} ${yearsWord} ${remMonths} mies.`;
 }
@@ -320,7 +321,7 @@ export function buildBragCardModel(
       value: formatPercent(analytics.unrealizedPnlPct),
       sublabel:
         activeAssetsCount > 0
-          ? `${activeAssetsCount} ${activeAssetsCount === 1 ? 'aktywo' : activeAssetsCount < 5 ? 'aktywa' : 'aktywów'}`
+          ? `${activeAssetsCount} ${pluralizePl(activeAssetsCount, 'aktywo', 'aktywa', 'aktywów')}`
           : 'Brak otwartych',
       tone: analytics.unrealizedPnlPct >= 0 ? 'positive' : 'negative',
     });
@@ -328,7 +329,7 @@ export function buildBragCardModel(
     stats.push({
       label: 'Horyzont',
       value: durationLabel,
-      sublabel: `${tradeCount} ${tradeCount === 1 ? 'transakcja' : tradeCount < 5 ? 'transakcje' : 'transakcji'}`,
+      sublabel: `${tradeCount} ${pluralizePl(tradeCount, 'transakcja', 'transakcje', 'transakcji')}`,
       tone: 'neutral',
     });
 
@@ -357,14 +358,14 @@ export function buildBragCardModel(
       sublabel:
         analytics.cashBalanceDisplay > 1
           ? `Gotówka: ${formatCompactMoney(analytics.cashBalanceDisplay, cur)}`
-          : `${activeAssetsCount} ${activeAssetsCount === 1 ? 'pozycja' : activeAssetsCount < 5 ? 'pozycje' : 'pozycji'}`,
+          : `${activeAssetsCount} ${pluralizePl(activeAssetsCount, 'pozycja', 'pozycje', 'pozycji')}`,
       tone: 'neutral',
     });
 
     stats.push({
       label: 'Wpłaty netto',
       value: formatCompactMoney(analytics.netDepositsDisplay, cur),
-      sublabel: `${tradeCount} ${tradeCount === 1 ? 'transakcja' : tradeCount < 5 ? 'transakcje' : 'transakcji'}`,
+      sublabel: `${tradeCount} ${pluralizePl(tradeCount, 'transakcja', 'transakcje', 'transakcji')}`,
       tone: 'neutral',
     });
 
