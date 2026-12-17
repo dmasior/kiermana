@@ -350,4 +350,126 @@ test.describe('kiermana.pl E2E', () => {
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
+
+  test('generates portfolio brag image across formats/themes and downloads valid PNG', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(`${err.name}: ${err.message}`));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    await page.route('https://api.nbp.pl/**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          table: 'A',
+          currency: 'dolar amerykański',
+          code: 'USD',
+          rates: [{ no: '245/A/NBP/2026', effectiveDate: '2026-12-17', mid: 3.92 }],
+        }),
+      });
+    });
+    await page.route('https://api.allorigins.win/**', async (route) => {
+      const yahooPayload = {
+        chart: {
+          result: [
+            {
+              meta: { currency: 'USD', symbol: 'CNDX.L' },
+              timestamp: [
+                Date.parse('2026-02-09T16:00:00Z') / 1000,
+                Date.parse('2026-05-06T16:00:00Z') / 1000,
+                Date.parse('2026-10-05T16:00:00Z') / 1000,
+                Date.parse('2026-12-17T16:00:00Z') / 1000,
+              ],
+              indicators: { quote: [{ close: [1450, 1600, 1700, 1580.0] }] },
+            },
+          ],
+        },
+      };
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ contents: JSON.stringify(yahooPayload) }),
+      });
+    });
+
+    await page.goto('/');
+    await page.locator('input[type="file"]').setInputFiles(SAMPLE_XLSX_FILE);
+    await expect(page.getByText(`Konto ${SYNTHETIC_ACCOUNT_NUMBER} (USD)`)).toBeVisible();
+
+    // Open brag image generator modal
+    await page.getByRole('button', { name: 'Obrazek' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole('heading', { name: 'Obrazek podsumowujący portfel' })
+    ).toBeVisible();
+
+    const previewCanvas = dialog.locator('canvas');
+    await expect(previewCanvas).toBeVisible();
+
+    // Verify default 16:9 canvas dimensions (1200x675)
+    let dims = await previewCanvas.evaluate((c: HTMLCanvasElement) => ({
+      width: c.width,
+      height: c.height,
+    }));
+    expect(dims).toEqual({ width: 1200, height: 675 });
+
+    // Customize title, toggle theme, toggle chart mode, switch formats
+    await dialog.getByLabel('Nagłówek (opcjonalnie)').fill('Portfel #gielda 2026');
+    await dialog.getByRole('button', { name: 'Granat' }).click();
+    await dialog.getByRole('button', { name: 'Wartość vs Wpłaty' }).click();
+    await dialog.getByRole('button', { name: /Kwadrat/ }).click();
+
+    dims = await previewCanvas.evaluate((c: HTMLCanvasElement) => ({
+      width: c.width,
+      height: c.height,
+    }));
+    expect(dims).toEqual({ width: 1080, height: 1080 });
+
+    await dialog.getByRole('button', { name: /Stories/ }).click();
+    dims = await previewCanvas.evaluate((c: HTMLCanvasElement) => ({
+      width: c.width,
+      height: c.height,
+    }));
+    expect(dims).toEqual({ width: 1080, height: 1920 });
+
+    // Switch back to 16:9, toggle hide amounts (verify Value vs Deposits disables)
+    await dialog.getByRole('button', { name: /Wykop/ }).click();
+    await dialog.getByLabel(/Ukryj dokładne kwoty/).check();
+    await expect(
+      dialog.getByRole('button', { name: 'Wartość vs Wpłaty' })
+    ).toBeDisabled();
+
+    // Trigger PNG download and verify valid PNG signature
+    const downloadPromise = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Pobierz PNG' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe(
+      'kiermana-portfel-2026-12-17-landscape.png'
+    );
+
+    const stream = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    if (stream) {
+      for await (const chunk of stream) {
+        chunks.push(Buffer.from(chunk));
+      }
+    }
+    const pngBuffer = Buffer.concat(chunks);
+    expect(pngBuffer.length).toBeGreaterThan(5000);
+    // PNG magic bytes: 89 50 4E 47 0D 0A 1A 0A
+    expect(pngBuffer.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+
+    // Close modal with Escape
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
 });

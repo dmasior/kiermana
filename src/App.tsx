@@ -24,6 +24,7 @@ import {
 import { formatPercent } from './lib/formatters';
 import { UploadDropzone } from './components/UploadDropzone';
 import { CurrencyBar } from './components/CurrencyBar';
+import { BragCardModal } from './components/BragCardModal';
 import { ShareModal } from './components/ShareModal';
 import { KpiCards } from './components/KpiCards';
 import { AssetPriceChart } from './components/AssetPriceChart';
@@ -76,6 +77,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [shareMeta, setShareMeta] = useState<ShareMetadata | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [bragModalOpen, setBragModalOpen] = useState(false);
   const [reportSessionId, setReportSessionId] = useState(0);
 
   // Prevents stale network responses from overwriting a newly loaded report
@@ -165,6 +167,7 @@ export function App() {
         setReportSessionId((id) => id + 1);
         setShareMeta(meta);
         setShareModalOpen(false);
+        setBragModalOpen(false);
         setSelectedTicker(viewState.selectedTicker || sharedReport.tickers[0] || '');
         setDisplayCurrency(validDisplayCurrency);
         setFxMode(viewState.fxMode);
@@ -218,6 +221,7 @@ export function App() {
         setReportSessionId((id) => id + 1);
         setShareMeta(null);
         setShareModalOpen(false);
+        setBragModalOpen(false);
         setSelectedTicker(parsed.tickers[0] || '');
         setDisplayCurrency(parsed.accountCurrency);
         setFxMode('historical');
@@ -369,6 +373,7 @@ export function App() {
         }
         onFileSelected={handleFileSelected}
         hasLiveMarketData={hasLiveMarketData}
+        onOpenBragCard={() => setBragModalOpen(true)}
         onOpenShare={() => setShareModalOpen(true)}
         shareMeta={shareMeta}
       />
@@ -485,6 +490,14 @@ export function App() {
           manualFxRate={parsedManualFx}
         />
       </main>
+
+      <BragCardModal
+        isOpen={bragModalOpen}
+        onClose={() => setBragModalOpen(false)}
+        report={report}
+        analytics={analytics}
+        shareMeta={shareMeta}
+      />
 
       <ShareModal
         isOpen={shareModalOpen}

@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import {
   ArrowLeftRight,
+  Image as ImageIcon,
   RefreshCw,
   Share2,
   Upload,
@@ -22,6 +23,7 @@ interface CurrencyBarProps {
   onRefreshExternal: () => void;
   onFileSelected: (file: File) => void;
   hasLiveMarketData: boolean;
+  onOpenBragCard: () => void;
   onOpenShare: () => void;
   shareMeta?: ShareMetadata | null;
 }
@@ -39,6 +41,7 @@ export function CurrencyBar({
   onRefreshExternal,
   onFileSelected,
   hasLiveMarketData,
+  onOpenBragCard,
   onOpenShare,
   shareMeta,
 }: CurrencyBarProps) {
@@ -142,6 +145,16 @@ export function CurrencyBar({
                 </button>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={onOpenBragCard}
+              title="Wygeneruj obrazek podsumowujący portfel na sociale / Wykop"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            >
+              <ImageIcon aria-hidden="true" className="w-3.5 h-3.5 text-slate-600" />
+              Obrazek
+            </button>
 
             <button
               type="button"
